@@ -3,6 +3,7 @@
 
 import { writeText } from './handwriting.js';
 import { celebrate } from './confetti.js';
+import { playModem, stopModem } from './modem-sound.js';
 
 const $ = (id) => document.getElementById(id);
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
@@ -326,9 +327,17 @@ $('signup-form').addEventListener('submit', async (e) => {
 
 $('logout').addEventListener('click', async () => {
   await api('/api/auth/logout', { method: 'POST', body: '{}' }).catch(() => {});
+  // 로그아웃하면 '접속했음' 표시도 지워서, 다음에 주소로 들어오면 접속 화면부터 다시 보이게 한다
+  sessionStorage.removeItem('connected');
   todos = [];
   showAuth();
   showMessage('로그아웃했어요.', true);
+});
+
+// 접속 화면을 다시 보고 싶을 때: '접속했음' 표시를 지우고 처음 화면으로 (로그인은 그대로 유지)
+$('redial').addEventListener('click', () => {
+  sessionStorage.removeItem('connected');
+  location.href = '/';
 });
 
 $('withdraw').addEventListener('click', async () => {
@@ -361,7 +370,7 @@ window.addEventListener('resize', () => {
 // ---------- 접속 화면 (ATDT) — 심야접속의 접속 연출을 이어받음 ----------
 // 시간표는 심야접속과 같다 (약 15초)
 const LOG_DIAL = [
-  [0, 'ATDT 01310334'],
+  [0, 'ATDT 01310333'],
   [300, 'DIALING ........'],
   [2200, 'CARRIER DETECTED'],
   [3100, 'HANDSHAKE  V.32bis'],
@@ -384,6 +393,7 @@ function enterApp() {
   if (entered) return;
   entered = true;
   bootTimers.forEach(clearTimeout);
+  stopModem();
   sessionStorage.setItem('connected', '1');
   $('intro').hidden = true;
   $('main').hidden = false;
@@ -413,7 +423,10 @@ function dial(lines, endPause) {
   setTimeout(() => $('intro').addEventListener('click', enterApp, { once: true }), 50);
 }
 
-$('dialbtn').addEventListener('click', () => dial(LOG_DIAL, 1500));
+$('dialbtn').addEventListener('click', () => {
+  if (!bootTimers.length) playModem(); // 버튼을 누른 순간에 소리를 켜야 브라우저가 막지 않습니다
+  dial(LOG_DIAL, 1500);
+});
 $('fastbtn').addEventListener('click', () => dial(LOG_FAST, 600));
 
 async function start() {
@@ -436,7 +449,9 @@ async function start() {
 
 renderToday();
 // 같은 창에서 이미 접속했으면(새로고침) 접속 화면을 건너뛴다
-if (sessionStorage.getItem('connected')) enterApp();
+// 단, '새로고침'일 때만 건너뛴다. 주소를 새로 치거나 새 탭·복원된 탭으로 들어오면 접속 화면부터 보인다.
+const navType = performance.getEntriesByType?.('navigation')[0]?.type;
+if (sessionStorage.getItem('connected') && navType === 'reload') enterApp();
 else $('dialbtn').focus();
 
 // PWA: 서비스 워커를 등록하면 "앱 설치(홈 화면에 추가)"를 할 수 있습니다.
