@@ -1,0 +1,220 @@
+/* 할일접속 — PC통신 화면 컨셉. 시윤의 '심야접속' 디자인(어두운 단일 테마, 고정폭 글꼴, 각진 테두리)을 이어받음 */
+:root {
+  --bg: #000000;
+  --panel: #050505;
+  --line: #272727;
+  --line-soft: #161616;
+  --ink: #9c9c9c;
+  --ink-hi: #c5c5c5;
+  --ink-lo: #6c6c6c;
+  --ink-faint: #474747;
+  --accent: #7b8fa6;
+  --accent-dim: #45545f;
+  --sel: #0d1114;
+  --warn: #c98a7a;
+  --ok: #8fb59a;
+  --mono: 'Nanum Gothic Coding', D2Coding, Consolas, 'Courier New', ui-monospace, monospace;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { min-height: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 14.5px;
+  line-height: 1.8;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  padding: 28px 16px 64px;
+  -webkit-font-smoothing: antialiased;
+}
+::selection { background: var(--accent-dim); color: var(--ink-hi); }
+button { font: inherit; color: var(--ink-hi); background: transparent; border: 1px solid var(--line); padding: 3px 12px; cursor: pointer; border-radius: 0; }
+button:hover:not(:disabled) { background: var(--sel); border-color: var(--accent-dim); }
+button:disabled { opacity: .5; cursor: wait; }
+input, select {
+  font: inherit;
+  color: var(--ink-hi);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 0;
+  padding: 6px 10px;
+  max-width: 100%;
+}
+input::placeholder { color: var(--ink-faint); }
+input:focus, select:focus, button:focus-visible { outline: 1px solid var(--accent); outline-offset: 0; }
+input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(.6); }
+[hidden] { display: none !important; }
+
+.card { max-width: 640px; margin: 0 auto; }
+
+/* ---------- 머리 ---------- */
+.head { border: 1px solid var(--line); background: var(--panel); padding: 14px 16px 16px; margin-bottom: 14px; }
+.head h1 { margin: 0; font-size: 1.25em; letter-spacing: .3em; color: var(--ink-hi); font-weight: 700; }
+.head .sub { margin: 2px 0 12px; color: var(--ink-lo); font-size: .86em; letter-spacing: .12em; }
+/* 오늘 날짜: 색 반전(반전 글씨)으로 강조 (PRD 5-3) */
+.today {
+  display: inline-block;
+  margin: 0;
+  padding: 2px 12px;
+  background: var(--ink-hi);
+  color: #000;
+  font-weight: 700;
+  letter-spacing: .06em;
+}
+.today::before { content: "▶ "; }
+
+.ptitle { color: var(--ink-lo); font-size: .92em; letter-spacing: .14em; margin: 0 0 10px; }
+.ptitle::before { content: "─ "; }
+.panel { border: 1px solid var(--line); background: var(--panel); padding: 14px 16px; }
+
+/* ---------- 입력줄 ---------- */
+.add { display: flex; gap: 8px; align-items: stretch; }
+.add .prompt { color: var(--accent); align-self: center; }
+#title { flex: 1; min-width: 0; }
+#due { width: 150px; }
+#due-time { width: 110px; }
+.add button { color: var(--ink-hi); border-color: var(--accent-dim); letter-spacing: .1em; }
+
+/* ---------- 할 일 목록 ---------- */
+.list { list-style: none; margin: 12px 0 0; padding: 0; counter-reset: todo; }
+.item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 4px;
+  border-top: 1px solid var(--line-soft);
+  counter-increment: todo;
+}
+.item::before { content: counter(todo, decimal-leading-zero); color: var(--ink-faint); font-size: .85em; min-width: 2em; }
+.item:hover { background: var(--sel); }
+.item input[type="checkbox"] {
+  appearance: none;
+  width: 18px; height: 18px;
+  margin: 0;
+  padding: 0;
+  flex: none;
+  border: 1px solid var(--ink-lo);
+  background: #000;
+  cursor: pointer;
+  display: grid;
+  place-content: center;
+}
+.item input[type="checkbox"]:checked { background: var(--ink-hi); border-color: var(--ink-hi); }
+.item input[type="checkbox"]:checked::after { content: "✓"; color: #000; font-weight: 700; font-size: 13px; line-height: 1; }
+.item .title { flex: 1; min-width: 0; display: block; cursor: pointer; }
+.item canvas.ink { display: block; width: 100%; }
+
+.due { flex: none; padding: 0 6px; color: var(--ink-lo); font-size: .86em; white-space: nowrap; border: 1px solid var(--line); }
+.due.is-today { background: var(--ink-hi); border-color: var(--ink-hi); color: #000; font-weight: 700; }
+.due.is-over { color: var(--warn); border-color: #4a2e27; }
+/* 1시간 이내 마감: 반전 화면이 깜박인다 (BBS 경고문처럼) */
+.due.is-soon { background: var(--warn); border-color: var(--warn); color: #000; font-weight: 700; animation: soon-blink 1s steps(1, end) infinite; }
+.item:has(.due.is-soon) { box-shadow: inset 3px 0 0 var(--warn); }
+@keyframes soon-blink { 50% { background: transparent; color: var(--warn); } }
+@media (prefers-reduced-motion: reduce) { .due.is-soon { animation: none; } }
+.del { flex: none; border: 0; color: var(--ink-faint); padding: 0 6px; font-size: 1em; }
+.del:hover:not(:disabled) { color: var(--warn); background: none; }
+
+.empty { color: var(--ink-lo); margin: 18px 0 4px; }
+.empty::before { content: "> "; color: var(--accent); }
+
+.msg { min-height: 1.8em; margin: 10px 0 0; font-size: .93em; color: var(--warn); }
+.msg.ok { color: var(--ok); }
+
+/* ---------- 아래 상태줄: 저장소·계정 ---------- */
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin-top: 14px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  color: var(--ink-lo);
+  font-size: .86em;
+}
+.store::before { content: "● "; color: var(--accent); }
+.store[data-kind="supabase"]::before { color: var(--ok); }
+.who { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.link { border: 0; padding: 0 2px; color: var(--accent); }
+.link.danger { color: var(--warn); }
+
+/* ---------- 로그인·회원가입 ---------- */
+.tabs { display: flex; gap: 0; margin-bottom: 14px; }
+.tabs button { flex: 1; padding: 6px; color: var(--ink-lo); letter-spacing: .12em; }
+.tabs button + button { border-left: 0; }
+.tabs button[aria-selected="true"] { background: var(--ink-hi); color: #000; border-color: var(--ink-hi); }
+.stack { display: flex; flex-direction: column; gap: 12px; }
+.stack label { display: flex; flex-direction: column; gap: 4px; color: var(--ink); }
+.stack small { color: var(--ink-lo); }
+.email-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; border: 0; padding: 0; margin: 0; }
+.email-row legend { color: var(--ink); padding: 0; margin-bottom: 4px; }
+.email-row input, .email-row select { flex: 1; min-width: 110px; }
+.consent { border: 1px dashed var(--line); padding: 10px 12px; font-size: .9em; line-height: 1.7; color: var(--ink-lo); }
+.consent p { margin: 0 0 6px; }
+.consent strong { color: var(--ink-hi); font-weight: 700; }
+.stack .check { flex-direction: row; align-items: center; gap: 8px; color: var(--ink-hi); }
+.primary { padding: 8px; color: var(--ink-hi); border-color: var(--accent-dim); letter-spacing: .2em; }
+
+/* ---------- 접속 화면 (ATDT) ---------- */
+.intro { max-width: 640px; margin: 12vh auto 0; }
+.intro .logo { color: var(--ink-hi); letter-spacing: .5em; font-size: 1.5em; margin: 0 0 6px; }
+.intro .tag { color: var(--ink-lo); letter-spacing: .14em; margin: 0 0 30px; }
+.intro .acts { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+.intro .dial { font-size: 1.05em; letter-spacing: .14em; padding: 8px 22px; border-color: var(--accent-dim); color: var(--ink-hi); }
+.intro .dial small { display: block; font-size: .72em; letter-spacing: .08em; color: var(--ink); }
+.intro .quiet { border: 0; color: var(--ink-faint); padding: 0; }
+.intro .quiet:hover { color: var(--accent); background: none; }
+.bootlog {
+  margin: 22px 0 0;
+  padding: 8px 10px;
+  min-height: 9em;
+  background: #040404;
+  border: 1px solid var(--line-soft);
+  color: var(--ink-lo);
+  font-family: var(--mono);
+  font-size: .9em;
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+.bootlog .brite { color: var(--ink-hi); }
+.cursor::after { content: "▮"; color: var(--ink); animation: blink 1.05s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.skiphint { color: var(--ink-faint); font-size: .86em; }
+
+/* ---------- 완료 축하 ---------- */
+.confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 1000; }
+.cheer {
+  position: fixed;
+  left: 50%;
+  top: 20%;
+  transform: translate(-50%, -8px) scale(.9);
+  padding: 8px 22px;
+  background: var(--ink-hi);
+  color: #000;
+  font-family: var(--mono);
+  font-size: 1.25em;
+  font-weight: 700;
+  letter-spacing: .08em;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 1001;
+  transition: opacity .2s, transform .35s cubic-bezier(.2, 1.6, .4, 1);
+}
+.cheer.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* 휴대폰처럼 좁은 화면 */
+@media (max-width: 520px) {
+  body { padding: 14px 10px 48px; font-size: 14px; }
+  .add { flex-wrap: wrap; }
+  .add .prompt { display: none; }
+  #title { flex-basis: 100%; }
+  #due, #due-time { flex: 1; width: auto; }
+  .item::before { display: none; }
+}
