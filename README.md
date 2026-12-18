@@ -58,13 +58,28 @@ Supabase를 처음 쓸 때는 다음 순서로 준비합니다.
 
 > 실습 편의를 위해 이메일 인증(Confirm email)을 껐고, 실서비스에선 켠다.
 
+### 터미널에서 쓰기 (todo 명령)
+
+웹앱과 같은 `data/todo.db`, 같은 `.env` 암호화 키를 씁니다. 앱 코드는 그대로 두고 `bin/todo.js` 진입점만 더했습니다.
+
+```powershell
+npm.cmd run todo -- add "보고서 쓰기" 2026-12-20 18:00   # 추가 (마감일·시각은 선택)
+npm.cmd run todo -- list                                 # 목록 (앞의 숫자가 번호)
+npm.cmd run todo -- done 3                               # 3번 완료
+npm.cmd run todo -- summary                              # 오늘 완료한 일 요약
+```
+
+이 폴더에서 `npm.cmd link`를 한 번 실행하면 어디서든 `todo list`처럼 짧게 쓸 수 있습니다.
+
+> SQLite(`data/todo.db`) 전용입니다. Supabase에 있는 할 일은 보이지 않습니다. "오늘 완료"는 완료 시각을 남기기 시작한 뒤에 완료한 일만 셉니다.
+
 ### 테스트
 
 ```powershell
 npm.cmd test
 ```
 
-테스트 15개가 있습니다.
+테스트 16개가 있습니다.
 - **SQLite 8개:** CRUD, 마감 시각, SQL Injection, 암호문 저장, 입력 검증, 경로 탈출, PWA 파일
 - **가짜 Supabase 7개:** 관리자 키 거부, 로그인 필요, 가입 검증, A/B 계정 분리, 토큰 사용, 암호문만 전송, 키 노출 없음
 

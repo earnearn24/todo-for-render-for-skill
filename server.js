@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(ROOT, 'public');
 const MAX_BODY_BYTES = 10 * 1024;
-const MAX_TITLE = 200;
+export const MAX_TITLE = 200;
 
 const CONTENT_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -84,6 +84,10 @@ export function createSqliteStore(dbPath) {
   if (!db.prepare('PRAGMA table_info(todos)').all().some((c) => c.name === 'due_time')) {
     db.exec('ALTER TABLE todos ADD COLUMN due_time TEXT');
   }
+  // 완료한 시각 칸(터미널 todo summary의 '오늘 완료'용). 예전 DB 파일에 없으면 추가한다
+  if (!db.prepare('PRAGMA table_info(todos)').all().some((c) => c.name === 'done_at')) {
+    db.exec('ALTER TABLE todos ADD COLUMN done_at TEXT');
+  }
   const stmt = {
     list: db.prepare(`
       SELECT id, title_enc, due_date, due_time, done FROM todos
@@ -91,7 +95,8 @@ export function createSqliteStore(dbPath) {
     `),
     get: db.prepare('SELECT id, title_enc, due_date, due_time, done FROM todos WHERE id = ?'),
     insert: db.prepare('INSERT INTO todos (title_enc, due_date, due_time) VALUES (?, ?, ?)'),
-    setDone: db.prepare('UPDATE todos SET done = ? WHERE id = ?'),
+    // 완료하면 그 시각(UTC)을 남기고, 완료를 취소하면 지운다
+    setDone: db.prepare("UPDATE todos SET done = ?, done_at = CASE WHEN ? = 1 THEN COALESCE(done_at, datetime('now')) ELSE NULL END WHERE id = ?"),
     remove: db.prepare('DELETE FROM todos WHERE id = ?'),
   };
   return {
@@ -106,7 +111,8 @@ export function createSqliteStore(dbPath) {
       return stmt.get.get(Number(r.lastInsertRowid));
     },
     async setDone(_ctx, id, done) {
-      if (stmt.setDone.run(done ? 1 : 0, id).changes === 0) return null;
+      const flag = done ? 1 : 0;
+      if (stmt.setDone.run(flag, flag, id).changes === 0) return null;
       return stmt.get.get(id);
     },
     async remove(_ctx, id) {
@@ -293,7 +299,7 @@ export function createSupabaseAuth(client, cipher) {
 }
 
 // ---------- 공용 도우미 ----------
-function isValidDate(value) {
+export function isValidDate(value) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const d = new Date(`${value}T00:00:00Z`);
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value;
